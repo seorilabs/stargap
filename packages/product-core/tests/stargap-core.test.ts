@@ -248,10 +248,9 @@ describe("Stargap state, streaks, archive access, share card, backup, and AdFreq
       mistakesMade: 0,
       streakDays: 4,
     });
-    expect(share).toContain("Stargap Daily 2026-12-10");
-    expect(share).toContain("02:48");
-    expect(share).toContain("Perfect");
-    expect(share).toContain("Streak 4d");
+    expect(share).toContain("Stargap Daily 2026-12-10 · 2★ 8×8");
+    expect(share).toContain("16/16 ★ · 02:48 · Hints 0");
+    expect(share).toContain("Flawless · Streak 4d");
     expect(formatElapsedTime(65)).toBe("01:05");
 
     const cal = buildMonthCalendar(2026, 11); // Dec 2026

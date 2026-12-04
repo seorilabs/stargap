@@ -302,21 +302,25 @@ export function formatShareCard(input: ShareCardInput): string {
     input.mode === "daily" && input.dateKey
       ? `Stargap Daily ${input.dateKey}`
       : `Stargap Practice (${input.difficultyLabel})`;
-  const starBadge = input.starsPerUnit === 2 ? "★★" : "★";
   const timeStr = formatElapsedTime(input.elapsedSec);
-  const flawless = input.hintsUsed === 0 && input.mistakesMade === 0 ? " · Perfect" : "";
-  const streakLine =
-    input.mode === "daily" && input.streakDays > 0 ? ` · Streak ${input.streakDays}d` : "";
-
   const totalStars = input.size * input.starsPerUnit;
-  const starGlyphs = "✦".repeat(input.starsPerUnit);
+  const badges: string[] = [];
+  if (input.hintsUsed === 0 && input.mistakesMade === 0) {
+    badges.push("Flawless");
+  }
+  if (input.mode === "daily" && input.streakDays > 0) {
+    badges.push(`Streak ${input.streakDays}d`);
+  }
 
-  return [
-    `${header} · ${starBadge} ${input.size}×${input.size}`,
-    `${starGlyphs} ${input.size}×${input.size} · ${totalStars}/${totalStars} ★`,
-    `Time ${timeStr} · Hints ${input.hintsUsed}${flawless}${streakLine}`,
-    "#Stargap #StarBattle",
-  ].join("\n");
+  const lines = [
+    `${header} · ${input.starsPerUnit}★ ${input.size}×${input.size}`,
+    `✦ ${totalStars}/${totalStars} ★ · ${timeStr} · Hints ${input.hintsUsed}`,
+  ];
+  if (badges.length > 0) {
+    lines.push(badges.join(" · "));
+  }
+  lines.push("#Stargap #StarBattle");
+  return lines.join("\n");
 }
 
 export function serializeStargapBackup(

@@ -24,6 +24,15 @@ interface ArchiveScreenProps {
   onOpenSettings: () => void;
 }
 
+function MiniLockIcon({ color }: { color: string }) {
+  return (
+    <View style={styles.lockWrap}>
+      <View style={[styles.lockShackle, { borderColor: color }]} />
+      <View style={[styles.lockBody, { backgroundColor: color }]} />
+    </View>
+  );
+}
+
 export function ArchiveScreen({
   state,
   todayKey,
@@ -273,13 +282,7 @@ export function ArchiveScreen({
             const isAccessible = isArchiveDateAccessible(state, dateKey, todayKey);
             const isToday = dateKey === todayKey;
 
-            const subGlyph = isSolved
-              ? "★"
-              : isFuture
-                ? " "
-                : isAccessible
-                  ? "•"
-                  : "🔒";
+            const isLocked = !isSolved && !isFuture && !isAccessible;
 
             return (
               <Pressable
@@ -303,7 +306,7 @@ export function ArchiveScreen({
                         ? palette.gold
                         : "transparent",
                     borderWidth: isToday || isInProgress ? 1.5 : 1,
-                    opacity: isFuture ? 0.25 : 1,
+                    opacity: isFuture ? 0.38 : 1,
                   },
                 ]}
               >
@@ -321,20 +324,26 @@ export function ArchiveScreen({
                 >
                   {cell.dayNumber}
                 </Text>
-                <Text
-                  style={[
-                    styles.calSubMark,
-                    {
-                      color: isSolved
-                        ? palette.onGold
-                        : isAccessible
-                          ? palette.goldText
-                          : palette.muted,
-                    },
-                  ]}
-                >
-                  {subGlyph}
-                </Text>
+                {isLocked ? (
+                  <View style={styles.calLockSlot}>
+                    <MiniLockIcon color={palette.muted} />
+                  </View>
+                ) : (
+                  <Text
+                    style={[
+                      styles.calSubMark,
+                      {
+                        color: isSolved
+                          ? palette.onGold
+                          : isAccessible
+                            ? palette.goldText
+                            : palette.muted,
+                      },
+                    ]}
+                  >
+                    {isSolved ? "★" : isFuture ? " " : "•"}
+                  </Text>
+                )}
               </Pressable>
             );
           })}
@@ -347,9 +356,12 @@ export function ArchiveScreen({
           <Text style={[styles.legendItem, { color: palette.goldText }]}>
             • {t("archive_legend_free")}
           </Text>
-          <Text style={[styles.legendItem, { color: palette.muted }]}>
-            🔒 {t("archive_legend_locked")}
-          </Text>
+          <View style={styles.legendLockRow}>
+            <MiniLockIcon color={palette.muted} />
+            <Text style={[styles.legendItem, { color: palette.muted }]}>
+              {t("archive_legend_locked")}
+            </Text>
+          </View>
         </View>
       </View>
 
@@ -570,10 +582,41 @@ const styles = StyleSheet.create({
   legendRow: {
     flexDirection: "row",
     justifyContent: "space-around",
+    alignItems: "center",
     marginTop: 10,
     paddingTop: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: "rgba(128,128,128,0.22)",
+  },
+  legendLockRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  calLockSlot: {
+    height: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lockWrap: {
+    width: 9,
+    height: 10,
+    alignItems: "center",
+    justifyContent: "flex-end",
+  },
+  lockShackle: {
+    width: 6,
+    height: 5,
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 3,
+    borderWidth: 1.4,
+    borderBottomWidth: 0,
+    marginBottom: -1,
+  },
+  lockBody: {
+    width: 9,
+    height: 6,
+    borderRadius: 1.5,
   },
   legendItem: {
     fontSize: 11.5,

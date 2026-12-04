@@ -11,6 +11,8 @@ export interface StargapPalette {
   gold: string;
   goldActionBg: string;
   onGold: string;
+  toggleOffTrack: string;
+  toggleOffThumb: string;
   goldBright: string;
   goldSoft: string;
   goldText: string;
@@ -51,6 +53,8 @@ export const LIGHT_PALETTE: StargapPalette = {
   gold: "#9A6000",
   goldActionBg: "#9A6000", // 5.19:1 with #FFFFFF (WCAG AA)
   onGold: "#FFFFFF",
+  toggleOffTrack: "#857F73", // 3.96:1 with #FFFFFF (WCAG 1.4.11)
+  toggleOffThumb: "#FFFFFF",
   goldBright: "#D99416",
   goldSoft: "#FDF2D8",
   goldText: "#7C4D00", // 7.20:1 on #FFFFFF / #FAF8F3
@@ -103,6 +107,8 @@ export const DARK_PALETTE: StargapPalette = {
   gold: "#F5C451",
   goldActionBg: "#F5C451", // 11.18:1 with #0E1526 (WCAG AAA)
   onGold: "#0E1526",
+  toggleOffTrack: "#2A3A5C", // 6.80:1 with #CBD5EA (WCAG 1.4.11)
+  toggleOffThumb: "#CBD5EA",
   goldBright: "#FCD36A",
   goldSoft: "#2C2617",
   goldText: "#FCD36A",

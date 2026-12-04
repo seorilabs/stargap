@@ -56,7 +56,7 @@ function EditorialToggle({
       style={[
         styles.toggleTrack,
         {
-          backgroundColor: value ? palette.goldActionBg : palette.border,
+          backgroundColor: value ? palette.goldActionBg : palette.toggleOffTrack,
           justifyContent: value ? "flex-end" : "flex-start",
         },
       ]}
@@ -64,7 +64,7 @@ function EditorialToggle({
       <View
         style={[
           styles.toggleThumb,
-          { backgroundColor: value ? palette.onGold : palette.surface },
+          { backgroundColor: value ? palette.onGold : palette.toggleOffThumb },
         ]}
       />
     </Pressable>

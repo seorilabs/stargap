@@ -344,7 +344,12 @@ export function PlayWorkspace({
           ]}
         >
           <Text style={[styles.toolIcon, { color: palette.ink }]}>↩</Text>
-          <Text numberOfLines={1} style={[styles.toolLabel, { color: palette.ink }]}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.76}
+            style={[styles.toolLabel, { color: palette.ink }]}
+          >
             {t("tool_undo")}
           </Text>
         </Pressable>
@@ -385,6 +390,8 @@ export function PlayWorkspace({
           </Text>
           <Text
             numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.76}
             style={[
               styles.toolLabel,
               {
@@ -411,7 +418,12 @@ export function PlayWorkspace({
           ]}
         >
           <Text style={[styles.toolIcon, { color: palette.hintBorder }]}>✦</Text>
-          <Text numberOfLines={1} style={[styles.toolLabel, { color: palette.hintText }]}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.76}
+            style={[styles.toolLabel, { color: palette.hintText }]}
+          >
             {freeHintAvailable ? t("tool_hint_free") : t("tool_hint_ad")}
           </Text>
         </Pressable>
@@ -439,6 +451,8 @@ export function PlayWorkspace({
           </Text>
           <Text
             numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.76}
             style={[
               styles.toolLabel,
               { color: resetArmed ? palette.danger : palette.ink },
@@ -557,7 +571,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 12,
     paddingVertical: 8,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
@@ -567,7 +581,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   toolLabel: {
-    fontSize: 10.5,
+    fontSize: 10,
     fontWeight: "700",
   },
 });
