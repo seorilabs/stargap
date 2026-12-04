@@ -105,7 +105,7 @@ function getOrCreateDailySession(
 
 function StargapAppShell() {
   const systemScheme = useColorScheme();
-  const todayKey = useMemo(() => toDateKey(new Date()), []);
+  const [todayKey, setTodayKey] = useState<string>(() => toDateKey(new Date()));
   const [state, setState] = useState<StargapState>(() => createInitialStargapState());
   const [activeTab, setActiveTab] = useState<TabId>("today");
   const [selectedDailyKey, setSelectedDailyKey] = useState<string>(todayKey);
@@ -196,12 +196,27 @@ function StargapAppShell() {
     [state, todayKey],
   );
 
-  // Track AppState so timer pauses in background
+  // Track AppState so timer pauses in background and todayKey refreshes across midnight
   useEffect(() => {
+    const refreshTodayKey = () => {
+      const nextKey = toDateKey(new Date());
+      setTodayKey((prevKey) => {
+        if (prevKey === nextKey) return prevKey;
+        setSelectedDailyKey((cur) => (cur === prevKey ? nextKey : cur));
+        return nextKey;
+      });
+    };
     const sub = AppState.addEventListener("change", (next) => {
       appStateRef.current = next;
+      if (next === "active") {
+        refreshTodayKey();
+      }
     });
-    return () => sub.remove();
+    const midnightTimer = setInterval(refreshTodayKey, 60_000);
+    return () => {
+      sub.remove();
+      clearInterval(midnightTimer);
+    };
   }, []);
 
   // 1-second active play timer
@@ -295,7 +310,10 @@ function StargapAppShell() {
       if (justSolved) {
         triggerHaptic("success", state.settings.hapticsEnabled);
         setSharedNotice(null);
-        setVictorySession(nextSession);
+        setVictorySession({
+          ...nextSession,
+          elapsedSec: Math.max(1, nextSession.elapsedSec),
+        });
       }
     },
     [state.settings.hapticsEnabled],

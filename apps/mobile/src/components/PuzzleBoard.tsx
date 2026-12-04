@@ -47,15 +47,16 @@ export function PuzzleBoard({
   // Dynamically fit exact measured board container (never overflows 360x640 even with HintBanner open)
   const boardPx = useMemo(() => {
     const maxByWidth =
-      availableWidth && availableWidth > 180
+      availableWidth && availableWidth > 120
         ? Math.floor(availableWidth - 28)
         : Math.floor(width - 28);
     const maxByHeight =
-      availableHeight && availableHeight > 180
+      availableHeight && availableHeight > 120
         ? Math.floor(availableHeight - 30)
         : Math.floor(height - (activeHint ? 415 : 320));
-    const raw = Math.min(maxByWidth, Math.max(210, maxByHeight), 416);
-    return Math.max(size * 20, Math.floor(raw / size) * size);
+    const maxFit = Math.min(maxByWidth, Math.max(120, maxByHeight), 416);
+    const snapped = Math.floor(maxFit / size) * size;
+    return Math.max(size * 12, snapped);
   }, [activeHint, availableHeight, availableWidth, height, size, width]);
 
   const cellPx = boardPx / size;
@@ -92,19 +93,39 @@ export function PuzzleBoard({
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponderCapture: (_evt, gesture) =>
+          Math.abs(gesture.dx) > 8 || Math.abs(gesture.dy) > 8,
         onMoveShouldSetPanResponder: (_evt, gesture) =>
-          Math.abs(gesture.dx) > 10 || Math.abs(gesture.dy) > 10,
-        onPanResponderGrant: (evt) => {
-          boardViewRef.current?.measureInWindow((x: number, y: number) => {
-            boardOriginRef.current = { x, y };
-            const startIdx = cellFromPagePoint(evt.nativeEvent.pageX, evt.nativeEvent.pageY);
+          Math.abs(gesture.dx) > 8 || Math.abs(gesture.dy) > 8,
+        onPanResponderGrant: (evt, gesture) => {
+          const startPageX = gesture.x0;
+          const startPageY = gesture.y0;
+          const curPageX = evt.nativeEvent.pageX;
+          const curPageY = evt.nativeEvent.pageY;
+          const recordPoints = () => {
+            const startIdx = cellFromPagePoint(startPageX, startPageY);
+            const curIdx = cellFromPagePoint(curPageX, curPageY);
             dragCellsRef.current = new Set();
-            if (startIdx !== null) {
-              dragPaintRef.current = marks[startIdx] === "cross" ? "empty" : "cross";
-              dragCellsRef.current.add(startIdx);
-              setDragPreview([startIdx]);
+            const anchorIdx = startIdx ?? curIdx;
+            if (anchorIdx !== null) {
+              dragPaintRef.current = marks[anchorIdx] === "cross" ? "empty" : "cross";
             }
-          });
+            if (startIdx !== null) {
+              dragCellsRef.current.add(startIdx);
+            }
+            if (curIdx !== null) {
+              dragCellsRef.current.add(curIdx);
+            }
+            setDragPreview(Array.from(dragCellsRef.current));
+          };
+          if (boardViewRef.current?.measureInWindow) {
+            boardViewRef.current.measureInWindow((x: number, y: number) => {
+              boardOriginRef.current = { x, y };
+              recordPoints();
+            });
+          } else {
+            recordPoints();
+          }
         },
         onPanResponderMove: (evt) => {
           const idx = cellFromPagePoint(evt.nativeEvent.pageX, evt.nativeEvent.pageY);
