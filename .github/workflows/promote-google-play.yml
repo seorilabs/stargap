@@ -9,6 +9,11 @@ on:
         type: string
         required: false
         default: ""
+      package_name:
+        description: "Google Play package ID"
+        type: string
+        required: false
+        default: "com.seorilabs.stargap"
       from_track:
         type: string
         required: false
@@ -32,6 +37,10 @@ on:
         type: string
         required: false
         default: ""
+      package_name:
+        type: string
+        required: false
+        default: "com.seorilabs.stargap"
       from_track:
         type: string
         required: false
@@ -63,6 +72,7 @@ jobs:
     uses: seorilabs/.github/.github/workflows/promote-google-play.yml@main
     with:
       release_tag: ${{ inputs.release_tag }}
+      package_name: ${{ inputs.package_name || 'com.seorilabs.stargap' }}
       from_track: ${{ inputs.from_track }}
       to_track: ${{ inputs.to_track }}
       release_status: ${{ inputs.release_status }}
