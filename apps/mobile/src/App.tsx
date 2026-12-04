@@ -125,6 +125,9 @@ function StargapAppShell() {
 
   const hydratedRef = useRef(false);
   const appStateRef = useRef(AppState.currentState);
+  const todayKeyRef = useRef(todayKey);
+  const selectedDailyKeyRef = useRef(selectedDailyKey);
+  selectedDailyKeyRef.current = selectedDailyKey;
 
   const onHydrate = useCallback(async (storage: KeyValueStoragePort) => {
     const raw = await storage.getString(STORAGE_KEY);
@@ -200,11 +203,13 @@ function StargapAppShell() {
   useEffect(() => {
     const refreshTodayKey = () => {
       const nextKey = toDateKey(new Date());
-      setTodayKey((prevKey) => {
-        if (prevKey === nextKey) return prevKey;
-        setSelectedDailyKey((cur) => (cur === prevKey ? nextKey : cur));
-        return nextKey;
-      });
+      const prevKey = todayKeyRef.current;
+      if (prevKey === nextKey) return;
+      todayKeyRef.current = nextKey;
+      setTodayKey(nextKey);
+      if (selectedDailyKeyRef.current === prevKey) {
+        setSelectedDailyKey(nextKey);
+      }
     };
     const sub = AppState.addEventListener("change", (next) => {
       appStateRef.current = next;

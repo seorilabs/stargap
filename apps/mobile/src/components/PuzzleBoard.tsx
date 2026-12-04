@@ -76,6 +76,7 @@ export function PuzzleBoard({
   const [dragPreview, setDragPreview] = useState<number[]>([]);
   const dragCellsRef = useRef<Set<number>>(new Set());
   const dragPaintRef = useRef<"cross" | "empty">("cross");
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const boardOriginRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const boardViewRef = useRef<React.ComponentRef<typeof View>>(null);
 
@@ -92,14 +93,22 @@ export function PuzzleBoard({
   const panResponder = useMemo(
     () =>
       PanResponder.create({
+        onStartShouldSetPanResponderCapture: (evt) => {
+          touchStartRef.current = {
+            x: evt.nativeEvent.pageX,
+            y: evt.nativeEvent.pageY,
+          };
+          return false;
+        },
         onStartShouldSetPanResponder: () => false,
         onMoveShouldSetPanResponderCapture: (_evt, gesture) =>
           Math.abs(gesture.dx) > 8 || Math.abs(gesture.dy) > 8,
         onMoveShouldSetPanResponder: (_evt, gesture) =>
           Math.abs(gesture.dx) > 8 || Math.abs(gesture.dy) > 8,
         onPanResponderGrant: (evt, gesture) => {
-          const startPageX = gesture.x0;
-          const startPageY = gesture.y0;
+          const origin = touchStartRef.current;
+          const startPageX = origin ? origin.x : gesture.x0;
+          const startPageY = origin ? origin.y : gesture.y0;
           const curPageX = evt.nativeEvent.pageX;
           const curPageY = evt.nativeEvent.pageY;
           const recordPoints = () => {
