@@ -1,280 +1,881 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Alert,
-  Linking,
-  Modal,
+  ActivityIndicator,
+  AppState,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
+  useColorScheme,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider } from "react-native-safe-area-context";
-import { AnchoredBanner, useAppBootstrap } from "@seorilabs/app-mobile-kit";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import {
-  completeSampleTask,
-  createInitialStarterTaskState,
-  unlockBonusFeature,
+  applyCellTap,
+  applyDragCrossStroke,
+  applyHintStep,
+  computeStreakSummary,
+  createInitialStargapState,
+  createPuzzleSession,
+  findNextHint,
+  generatePracticePuzzle,
+  getDailyPuzzle,
+  isArchiveDateAccessible,
+  isFreeHintAvailable,
+  markFreeHintUsed,
+  parseStargapBackup,
+  recomputeAutoCross,
+  recordSolvedSession,
+  repairYesterdayStreak,
+  resetBoardSession,
+  serializeStargapBackup,
+  toDateKey,
+  undoLastMove,
+  unlockArchiveDate,
+  type DifficultyId,
+  type HintStep,
+  type InputMode,
+  type KeyValueStoragePort,
+  type PuzzleSessionState,
+  type StargapState,
+  type SupportedLocale,
+  type UserSettings,
 } from "@seorilabs/product-core";
+import { RewardedPromptModal } from "./components/RewardedPromptModal";
+import { RuleOnboardingModal } from "./components/RuleOnboardingModal";
+import { SettingsModal } from "./components/SettingsModal";
+import { VictoryModal } from "./components/VictoryModal";
 import { createTranslator, detectDeviceLocale } from "./i18n";
+import {
+  PlatformBannerSlot,
+  shareResultText,
+  triggerHaptic,
+  usePlatformBootstrap,
+} from "./platform/runtime";
+import { ArchiveScreen } from "./screens/ArchiveScreen";
+import { PlayWorkspace } from "./screens/PlayWorkspace";
+import { PracticeScreen } from "./screens/PracticeScreen";
+import { DARK_PALETTE, LIGHT_PALETTE } from "./theme/tokens";
 
-const COUNT_KEY = "starter.completed_count";
+const STORAGE_KEY = "stargap_state_v1";
 
-export function App() {
-  const locale = useMemo(() => detectDeviceLocale(), []);
-  const t = useMemo(() => createTranslator(locale), [locale]);
+type TabId = "today" | "practice" | "archive";
+type RewardedIntent =
+  | { kind: "hint" }
+  | { kind: "archive"; dateKey: string }
+  | { kind: "streak" };
 
-  const appSlug = process.env.EXPO_PUBLIC_APP_SLUG || "ad-app-starter";
-  const privacyPolicyUrl =
-    process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || "https://www.seorilabs.com/privacy/";
+function buildSolvedDailySession(
+  dateKey: string,
+  state: StargapState,
+): PuzzleSessionState {
+  const puzzle = getDailyPuzzle(dateKey);
+  const record = state.dailyRecords[dateKey];
+  const base = createPuzzleSession(puzzle);
+  if (!record) return base;
 
-  const [taskState, setTaskState] = useState(createInitialStarterTaskState);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const solvedMarks = [...base.marks];
+  for (const idx of puzzle.solution) {
+    solvedMarks[idx] = "star";
+  }
+  return {
+    ...base,
+    marks: recomputeAutoCross(puzzle, solvedMarks, state.settings.autoCross),
+    elapsedSec: record.elapsedSec,
+    hintsUsed: record.hintsUsed,
+    mistakesMade: record.mistakesMade,
+    solved: true,
+    solvedAtIso: record.solvedAtIso,
+  };
+}
 
-  const foundation = useAppBootstrap({
-    appSlug,
-    onHydrate: async (storage) => {
-      const raw = await storage.getString(COUNT_KEY);
-      if (raw) {
-        const count = Number.parseInt(raw, 10) || 0;
-        setTaskState((prev) => ({ ...prev, completedCount: count }));
+function getOrCreateDailySession(
+  state: StargapState,
+  dateKey: string,
+): PuzzleSessionState {
+  if (dateKey in state.dailyRecords) {
+    return buildSolvedDailySession(dateKey, state);
+  }
+  const existing = state.dailyInProgress[dateKey];
+  if (existing && existing.puzzle.dateKey === dateKey) {
+    return existing;
+  }
+  return createPuzzleSession(getDailyPuzzle(dateKey));
+}
+
+function StargapAppShell() {
+  const systemScheme = useColorScheme();
+  const todayKey = useMemo(() => toDateKey(new Date()), []);
+  const [state, setState] = useState<StargapState>(() => createInitialStargapState());
+  const [activeTab, setActiveTab] = useState<TabId>("today");
+  const [selectedDailyKey, setSelectedDailyKey] = useState<string>(todayKey);
+  const [practicePlaying, setPracticePlaying] = useState<boolean>(false);
+
+  const [activeHint, setActiveHint] = useState<HintStep | null>(null);
+  const [toastNotice, setToastNotice] = useState<string | null>(null);
+  const [showRulesModal, setShowRulesModal] = useState<boolean>(false);
+  const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
+  const [victorySession, setVictorySession] = useState<PuzzleSessionState | null>(null);
+  const [sharedNotice, setSharedNotice] = useState<string | null>(null);
+  const [rewardedIntent, setRewardedIntent] = useState<RewardedIntent | null>(null);
+  const [settingsNotice, setSettingsNotice] = useState<{
+    text: string;
+    tone: "success" | "error";
+  } | null>(null);
+
+  const hydratedRef = useRef(false);
+  const appStateRef = useRef(AppState.currentState);
+
+  const onHydrate = useCallback(async (storage: KeyValueStoragePort) => {
+    const raw = await storage.getString(STORAGE_KEY);
+    if (raw) {
+      const parsed = parseStargapBackup(raw);
+      if (parsed.ok) {
+        setState(parsed.state);
+        if (!parsed.state.onboarded) {
+          setShowRulesModal(true);
+        }
+        hydratedRef.current = true;
+        return;
       }
-    },
+    }
+    setShowRulesModal(true);
+    hydratedRef.current = true;
+  }, []);
+
+  const bootstrap = usePlatformBootstrap({
+    appSlug: "stargap",
+    onHydrate,
   });
 
-  const handlePrimaryAction = useCallback(async () => {
-    const next = completeSampleTask(taskState);
-    setTaskState(next);
-    await foundation.storage.setString(COUNT_KEY, String(next.completedCount));
-    await foundation.recordCoreTaskCompleted("interstitial_task_complete");
-  }, [foundation, taskState]);
+  // Persist every meaningful state change immediately to SQLite / localStorage
+  useEffect(() => {
+    if (!bootstrap.ready || !hydratedRef.current) return;
+    const raw = serializeStargapBackup(state);
+    void bootstrap.storage.setString(STORAGE_KEY, raw);
+  }, [bootstrap.ready, bootstrap.storage, state]);
 
-  const handleRewardedUnlock = useCallback(async () => {
-    const result = await foundation.showRewardedUnlock("rewarded_unlock");
-    if (result?.rewarded) {
-      setTaskState((prev) => unlockBonusFeature(prev));
+  const resolvedLocale: SupportedLocale = useMemo(() => {
+    if (state.settings.language && state.settings.language !== "auto") {
+      return state.settings.language as SupportedLocale;
     }
-  }, [foundation]);
+    return detectDeviceLocale();
+  }, [state.settings.language]);
 
-  const handleDeleteAll = useCallback(() => {
-    Alert.alert(t("settings.deleteConfirmTitle"), t("settings.deleteConfirmBody"), [
-      { text: t("settings.cancel"), style: "cancel" },
-      {
-        text: t("settings.deleteConfirmAction"),
-        style: "destructive",
-        onPress: async () => {
-          await foundation.clearAllLocalData();
-          setTaskState(createInitialStarterTaskState());
-          setSettingsOpen(false);
-          Alert.alert(t("settings.deletedNotice"));
-        },
-      },
-    ]);
-  }, [foundation, t]);
+  const t = useMemo(() => createTranslator(resolvedLocale), [resolvedLocale]);
 
-  if (!foundation.ready) {
+  const palette = useMemo(() => {
+    if (state.settings.theme === "dark") return DARK_PALETTE;
+    if (state.settings.theme === "light") return LIGHT_PALETTE;
+    return systemScheme === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
+  }, [state.settings.theme, systemScheme]);
+
+  const activeDailySession = useMemo(
+    () => getOrCreateDailySession(state, selectedDailyKey),
+    [selectedDailyKey, state],
+  );
+
+  const currentBoardSession: PuzzleSessionState | null = useMemo(() => {
+    if (activeTab === "today") return activeDailySession;
+    if (activeTab === "practice" && practicePlaying) return state.activePractice;
     return null;
+  }, [activeDailySession, activeTab, practicePlaying, state.activePractice]);
+
+  const streakSummary = useMemo(
+    () =>
+      computeStreakSummary(
+        state.dailyRecords,
+        todayKey,
+        state.repairedStreakDateKey,
+      ),
+    [state.dailyRecords, state.repairedStreakDateKey, todayKey],
+  );
+
+  const freeHintAvailable = useMemo(
+    () => isFreeHintAvailable(state, todayKey),
+    [state, todayKey],
+  );
+
+  // Track AppState so timer pauses in background
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (next) => {
+      appStateRef.current = next;
+    });
+    return () => sub.remove();
+  }, []);
+
+  // 1-second active play timer
+  useEffect(() => {
+    if (
+      !bootstrap.ready ||
+      !currentBoardSession ||
+      currentBoardSession.solved ||
+      showRulesModal ||
+      showSettingsModal ||
+      victorySession !== null ||
+      rewardedIntent !== null
+    ) {
+      return;
+    }
+    const timer = setInterval(() => {
+      if (appStateRef.current !== "active") return;
+      setState((prev) => {
+        if (activeTab === "today") {
+          if (selectedDailyKey in prev.dailyRecords) return prev;
+          const cur = getOrCreateDailySession(prev, selectedDailyKey);
+          if (cur.solved) return prev;
+          return {
+            ...prev,
+            dailyInProgress: {
+              ...prev.dailyInProgress,
+              [selectedDailyKey]: { ...cur, elapsedSec: cur.elapsedSec + 1 },
+            },
+          };
+        }
+        if (activeTab === "practice" && practicePlaying && prev.activePractice && !prev.activePractice.solved) {
+          return {
+            ...prev,
+            activePractice: {
+              ...prev.activePractice,
+              elapsedSec: prev.activePractice.elapsedSec + 1,
+            },
+          };
+        }
+        return prev;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [
+    activeTab,
+    bootstrap.ready,
+    currentBoardSession?.puzzle.id,
+    currentBoardSession?.solved,
+    practicePlaying,
+    rewardedIntent,
+    selectedDailyKey,
+    showRulesModal,
+    showSettingsModal,
+    victorySession,
+  ]);
+
+  const showTempToast = useCallback((msg: string) => {
+    setToastNotice(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toastNotice) return;
+    const id = setTimeout(() => setToastNotice(null), 3500);
+    return () => clearTimeout(id);
+  }, [toastNotice]);
+
+  const commitSessionUpdate = useCallback(
+    (
+      nextSession: PuzzleSessionState,
+      justSolved: boolean,
+    ) => {
+      setActiveHint(null);
+      setState((prev) => {
+        if (justSolved) {
+          return recordSolvedSession(prev, nextSession);
+        }
+        if (nextSession.puzzle.mode === "daily" && nextSession.puzzle.dateKey) {
+          return {
+            ...prev,
+            dailyInProgress: {
+              ...prev.dailyInProgress,
+              [nextSession.puzzle.dateKey]: nextSession,
+            },
+          };
+        }
+        return {
+          ...prev,
+          activePractice: nextSession,
+        };
+      });
+      if (justSolved) {
+        triggerHaptic("success", state.settings.hapticsEnabled);
+        setSharedNotice(null);
+        setVictorySession(nextSession);
+      }
+    },
+    [state.settings.hapticsEnabled],
+  );
+
+  const handleCellTap = useCallback(
+    (index: number) => {
+      if (!currentBoardSession) return;
+      const move = applyCellTap(currentBoardSession, index, state.settings);
+      if (!move.changed) return;
+      if (move.placedWrongStar && state.settings.highlightConflicts) {
+        triggerHaptic("error", state.settings.hapticsEnabled);
+      } else if (move.session.marks[index] === "star") {
+        triggerHaptic("star", state.settings.hapticsEnabled);
+      } else {
+        triggerHaptic("tap", state.settings.hapticsEnabled);
+      }
+      commitSessionUpdate(move.session, move.justSolved);
+    },
+    [
+      commitSessionUpdate,
+      currentBoardSession,
+      state.settings,
+    ],
+  );
+
+  const handleDragCross = useCallback(
+    (indices: number[], paint: "cross" | "empty") => {
+      if (!currentBoardSession) return;
+      const move = applyDragCrossStroke(
+        currentBoardSession,
+        indices,
+        paint,
+        state.settings.autoCross,
+      );
+      if (!move.changed) return;
+      triggerHaptic("tap", state.settings.hapticsEnabled);
+      commitSessionUpdate(move.session, false);
+    },
+    [commitSessionUpdate, currentBoardSession, state.settings.autoCross, state.settings.hapticsEnabled],
+  );
+
+  const handleUndo = useCallback(() => {
+    if (!currentBoardSession) return;
+    const next = undoLastMove(currentBoardSession, state.settings.autoCross);
+    if (next === currentBoardSession) return;
+    triggerHaptic("tap", state.settings.hapticsEnabled);
+    commitSessionUpdate(next, false);
+  }, [commitSessionUpdate, currentBoardSession, state.settings.autoCross, state.settings.hapticsEnabled]);
+
+  const handleReset = useCallback(() => {
+    if (!currentBoardSession) return;
+    const next = resetBoardSession(currentBoardSession);
+    if (next === currentBoardSession) return;
+    triggerHaptic("tap", state.settings.hapticsEnabled);
+    commitSessionUpdate(next, false);
+  }, [commitSessionUpdate, currentBoardSession, state.settings.hapticsEnabled]);
+
+  const handleCycleInputMode = useCallback(() => {
+    const order: InputMode[] = ["cycle", "cross", "star"];
+    const nextMode =
+      order[(order.indexOf(state.settings.inputMode) + 1) % order.length] ?? "cycle";
+    triggerHaptic("tap", state.settings.hapticsEnabled);
+    setState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, inputMode: nextMode },
+    }));
+  }, [state.settings.hapticsEnabled, state.settings.inputMode]);
+
+  const revealLogicHint = useCallback(() => {
+    if (!currentBoardSession || currentBoardSession.solved) return;
+    const step = findNextHint(currentBoardSession.puzzle, currentBoardSession.marks);
+    if (step) {
+      setToastNotice(null);
+      setActiveHint(step);
+    }
+  }, [currentBoardSession]);
+
+  const handleRequestHint = useCallback(() => {
+    if (!currentBoardSession || currentBoardSession.solved) return;
+    if (activeHint) return;
+    if (freeHintAvailable) {
+      setState((prev) => markFreeHintUsed(prev, todayKey));
+      revealLogicHint();
+      return;
+    }
+    setRewardedIntent({ kind: "hint" });
+  }, [activeHint, currentBoardSession, freeHintAvailable, revealLogicHint, todayKey]);
+
+  const handleApplyHint = useCallback(() => {
+    if (!currentBoardSession || !activeHint) return;
+    const res = applyHintStep(
+      currentBoardSession,
+      activeHint,
+      state.settings.autoCross,
+    );
+    triggerHaptic("star", state.settings.hapticsEnabled);
+    commitSessionUpdate(res.session, res.justSolved);
+  }, [
+    activeHint,
+    commitSessionUpdate,
+    currentBoardSession,
+    state.settings.autoCross,
+    state.settings.hapticsEnabled,
+  ]);
+
+  const handleStartPractice = useCallback(
+    (difficulty: DifficultyId) => {
+      const idx = state.practiceCounters[difficulty];
+      const puzzle = generatePracticePuzzle(difficulty, idx);
+      const session = createPuzzleSession(puzzle);
+      setActiveHint(null);
+      setToastNotice(null);
+      setState((prev) => ({
+        ...prev,
+        activePractice: session,
+      }));
+      setPracticePlaying(true);
+      setActiveTab("practice");
+    },
+    [state.practiceCounters],
+  );
+
+  const handleSelectArchiveDate = useCallback(
+    (dateKey: string) => {
+      if (isArchiveDateAccessible(state, dateKey, todayKey)) {
+        setSelectedDailyKey(dateKey);
+        setActiveHint(null);
+        setToastNotice(null);
+        setActiveTab("today");
+      } else {
+        setRewardedIntent({ kind: "archive", dateKey });
+      }
+    },
+    [state, todayKey],
+  );
+
+  const handleConfirmRewarded = useCallback(async () => {
+    const intent = rewardedIntent;
+    setRewardedIntent(null);
+    if (!intent) return;
+
+    const placement =
+      intent.kind === "hint"
+        ? "rewarded_logic_hint"
+        : intent.kind === "archive"
+          ? "rewarded_archive_day"
+          : "rewarded_streak_repair";
+
+    const result = await bootstrap.showRewardedUnlock(placement);
+    if (!result?.rewarded) {
+      showTempToast(t("notice_ad_not_completed"));
+      return;
+    }
+
+    if (intent.kind === "hint") {
+      revealLogicHint();
+    } else if (intent.kind === "archive") {
+      setState((prev) => unlockArchiveDate(prev, intent.dateKey));
+      setSelectedDailyKey(intent.dateKey);
+      setActiveHint(null);
+      setActiveTab("today");
+      showTempToast(t("notice_archive_unlocked", { date: intent.dateKey }));
+    } else {
+      setState((prev) => repairYesterdayStreak(prev, todayKey));
+      showTempToast(t("notice_streak_repaired"));
+    }
+  }, [bootstrap, revealLogicHint, rewardedIntent, showTempToast, t, todayKey]);
+
+  const handleVictoryNext = useCallback(async () => {
+    const solved = victorySession;
+    setVictorySession(null);
+    // Respectful post-victory interstitial gated by AdFrequencyGuard
+    await bootstrap.recordCoreTaskCompleted("interstitial_puzzle_complete");
+    if (solved?.puzzle.mode === "practice") {
+      handleStartPractice(solved.puzzle.difficulty);
+    } else {
+      setPracticePlaying(false);
+      setActiveTab("practice");
+    }
+  }, [bootstrap, handleStartPractice, victorySession]);
+
+  const handleUpdateSettings = useCallback((patch: Partial<UserSettings>) => {
+    setState((prev) => {
+      const nextSettings = { ...prev.settings, ...patch };
+      // Re-apply Auto-X immediately on open boards if autoCross toggled
+      const nextDaily = { ...prev.dailyInProgress };
+      if (patch.autoCross !== undefined) {
+        for (const k of Object.keys(nextDaily)) {
+          const sess = nextDaily[k];
+          if (sess && !sess.solved) {
+            nextDaily[k] = {
+              ...sess,
+              marks: recomputeAutoCross(sess.puzzle, sess.marks, nextSettings.autoCross),
+            };
+          }
+        }
+      }
+      const nextPractice =
+        prev.activePractice && !prev.activePractice.solved && patch.autoCross !== undefined
+          ? {
+              ...prev.activePractice,
+              marks: recomputeAutoCross(
+                prev.activePractice.puzzle,
+                prev.activePractice.marks,
+                nextSettings.autoCross,
+              ),
+            }
+          : prev.activePractice;
+
+      return {
+        ...prev,
+        settings: nextSettings,
+        dailyInProgress: nextDaily,
+        activePractice: nextPractice,
+      };
+    });
+  }, []);
+
+  const handleExportBackup = useCallback(async () => {
+    try {
+      await bootstrap.exportLocalBackup();
+      setSettingsNotice({ text: t("notice_backup_exported"), tone: "success" });
+    } catch {
+      setSettingsNotice({ text: t("notice_backup_invalid"), tone: "error" });
+    }
+  }, [bootstrap, t]);
+
+  const handleRestoreBackup = useCallback(
+    (rawJson: string): boolean => {
+      const parsed = parseStargapBackup(rawJson);
+      if (!parsed.ok) {
+        setSettingsNotice({ text: t("notice_backup_invalid"), tone: "error" });
+        return false;
+      }
+      setState(parsed.state);
+      setActiveHint(null);
+      setSettingsNotice({ text: t("notice_backup_restored"), tone: "success" });
+      return true;
+    },
+    [t],
+  );
+
+  const handleOpenPrivacy = useCallback(async () => {
+    await bootstrap.openPrivacyOptions();
+    setSettingsNotice({ text: t("notice_privacy_updated"), tone: "success" });
+  }, [bootstrap, t]);
+
+  const handleClearAllData = useCallback(async () => {
+    await bootstrap.clearAllLocalData();
+    const fresh = createInitialStargapState();
+    fresh.onboarded = true;
+    setState(fresh);
+    setSelectedDailyKey(todayKey);
+    setPracticePlaying(false);
+    setActiveHint(null);
+    setVictorySession(null);
+    setSettingsNotice({ text: t("notice_data_cleared"), tone: "success" });
+  }, [bootstrap, todayKey, t]);
+
+  if (!bootstrap.ready) {
+    return (
+      <SafeAreaView style={[styles.loadingWrap, { backgroundColor: palette.bg }]}>
+        <ActivityIndicator size="large" color={palette.gold} />
+      </SafeAreaView>
+    );
   }
 
+  const dailyHeaderTitle =
+    selectedDailyKey === todayKey
+      ? t("header_daily")
+      : t("header_archive_day", { date: selectedDailyKey });
+
+  return (
+    <SafeAreaView
+      style={[styles.safeRoot, { backgroundColor: palette.bg }]}
+      edges={["top", "left", "right", "bottom"]}
+    >
+      <StatusBar style={palette.mode === "dark" ? "light" : "dark"} />
+
+      <View style={styles.mainArea}>
+        {activeTab === "today" ? (
+          <PlayWorkspace
+            session={activeDailySession}
+            headerTitle={dailyHeaderTitle}
+            backButtonLabel={
+              selectedDailyKey !== todayKey ? t("btn_back_today") : undefined
+            }
+            onBack={
+              selectedDailyKey !== todayKey
+                ? () => {
+                    setSelectedDailyKey(todayKey);
+                    setActiveHint(null);
+                    setToastNotice(null);
+                  }
+                : undefined
+            }
+            streakDays={streakSummary.currentStreak}
+            freeHintAvailable={freeHintAvailable}
+            activeHint={activeHint}
+            toastNotice={toastNotice}
+            settings={state.settings}
+            palette={palette}
+            t={t}
+            onCellTap={handleCellTap}
+            onDragCross={handleDragCross}
+            onUndo={handleUndo}
+            onCycleInputMode={handleCycleInputMode}
+            onRequestHint={handleRequestHint}
+            onApplyHint={handleApplyHint}
+            onDismissHint={() => setActiveHint(null)}
+            onReset={handleReset}
+            onOpenRules={() => setShowRulesModal(true)}
+            onOpenSettings={() => {
+              setSettingsNotice(null);
+              setShowSettingsModal(true);
+            }}
+            onOpenVictory={() => {
+              setSharedNotice(null);
+              setVictorySession(activeDailySession);
+            }}
+          />
+        ) : activeTab === "practice" ? (
+          practicePlaying && state.activePractice ? (
+            <PlayWorkspace
+              session={state.activePractice}
+              headerTitle={t("header_practice_mode", {
+                difficulty: t(`diff_${state.activePractice.puzzle.difficulty}`),
+              })}
+              backButtonLabel={t("btn_back_levels")}
+              onBack={() => {
+                setPracticePlaying(false);
+                setActiveHint(null);
+                setToastNotice(null);
+              }}
+              freeHintAvailable={freeHintAvailable}
+              activeHint={activeHint}
+              toastNotice={toastNotice}
+              settings={state.settings}
+              palette={palette}
+              t={t}
+              onCellTap={handleCellTap}
+              onDragCross={handleDragCross}
+              onUndo={handleUndo}
+              onCycleInputMode={handleCycleInputMode}
+              onRequestHint={handleRequestHint}
+              onApplyHint={handleApplyHint}
+              onDismissHint={() => setActiveHint(null)}
+              onReset={handleReset}
+              onOpenRules={() => setShowRulesModal(true)}
+              onOpenSettings={() => {
+                setSettingsNotice(null);
+                setShowSettingsModal(true);
+              }}
+              onOpenVictory={() => {
+                setSharedNotice(null);
+                setVictorySession(state.activePractice);
+              }}
+            />
+          ) : (
+            <PracticeScreen
+              activePractice={state.activePractice}
+              difficultyStats={state.difficultyStats}
+              palette={palette}
+              t={t}
+              onStartDifficulty={handleStartPractice}
+              onResumePractice={() => {
+                setActiveHint(null);
+                setPracticePlaying(true);
+              }}
+              onOpenSettings={() => {
+                setSettingsNotice(null);
+                setShowSettingsModal(true);
+              }}
+            />
+          )
+        ) : (
+          <ArchiveScreen
+            state={state}
+            todayKey={todayKey}
+            locale={resolvedLocale}
+            palette={palette}
+            t={t}
+            onSelectDate={handleSelectArchiveDate}
+            onRepairStreak={() => setRewardedIntent({ kind: "streak" })}
+            onGoToday={() => {
+              setSelectedDailyKey(todayKey);
+              setToastNotice(null);
+              setActiveTab("today");
+            }}
+            onOpenSettings={() => {
+              setSettingsNotice(null);
+              setShowSettingsModal(true);
+            }}
+          />
+        )}
+      </View>
+
+      {/* Bottom 3-Tab Navigation Bar (strictly above banner divider) */}
+      <View
+        testID="bottom-tab-bar"
+        style={[
+          styles.tabBar,
+          { backgroundColor: palette.tabBg, borderTopColor: palette.border },
+        ]}
+      >
+        {(
+          [
+            { id: "today", icon: "✦", labelKey: "tab_today" },
+            { id: "practice", icon: "⊞", labelKey: "tab_practice" },
+            { id: "archive", icon: "▦", labelKey: "tab_archive" },
+          ] as const
+        ).map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <Pressable
+              key={tab.id}
+              testID={`tab-${tab.id}`}
+              onPress={() => {
+                setActiveTab(tab.id);
+                setActiveHint(null);
+                setToastNotice(null);
+              }}
+              style={styles.tabItem}
+            >
+              <Text
+                style={[
+                  styles.tabIcon,
+                  { color: active ? palette.tabActive : palette.tabInactive },
+                ]}
+              >
+                {tab.icon}
+              </Text>
+              <Text
+                style={[
+                  styles.tabLabel,
+                  {
+                    color: active ? palette.tabActive : palette.tabInactive,
+                    fontWeight: active ? "800" : "600",
+                  },
+                ]}
+              >
+                {t(tab.labelKey)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {/* Anchored Adaptive Banner separated from tab bar */}
+      <PlatformBannerSlot
+        canRequestAds={bootstrap.consent.canRequestAds}
+        backgroundColor={palette.bannerBg}
+        dividerColor={palette.bannerDivider}
+      />
+
+      {/* Modals */}
+      <RuleOnboardingModal
+        visible={showRulesModal}
+        starsPerUnit={currentBoardSession?.puzzle.starsPerUnit ?? 1}
+        palette={palette}
+        t={t}
+        onClose={() => {
+          setShowRulesModal(false);
+          if (!state.onboarded) {
+            setState((prev) => ({ ...prev, onboarded: true }));
+          }
+        }}
+      />
+
+      {victorySession ? (
+        <VictoryModal
+          visible
+          session={victorySession}
+          streakDays={streakSummary.currentStreak}
+          bestSec={state.difficultyStats[victorySession.puzzle.difficulty].bestSec}
+          sharedNotice={sharedNotice}
+          palette={palette}
+          t={t}
+          onShare={(text) => {
+            void shareResultText(
+              text,
+              t("app_name"),
+              bootstrap.suppressNextAppOpen,
+            ).then(() => {
+              setSharedNotice(t("notice_shared"));
+            });
+          }}
+          onNextAction={() => {
+            void handleVictoryNext();
+          }}
+          onClose={() => setVictorySession(null)}
+        />
+      ) : null}
+
+      <RewardedPromptModal
+        visible={rewardedIntent !== null}
+        title={
+          rewardedIntent?.kind === "archive"
+            ? t("rewarded_archive_title")
+            : rewardedIntent?.kind === "streak"
+              ? t("rewarded_streak_title")
+              : t("rewarded_hint_title")
+        }
+        body={
+          rewardedIntent?.kind === "archive"
+            ? t("rewarded_archive_body", { date: rewardedIntent.dateKey })
+            : rewardedIntent?.kind === "streak"
+              ? t("rewarded_streak_body")
+              : t("rewarded_hint_body")
+        }
+        palette={palette}
+        t={t}
+        onConfirm={() => {
+          void handleConfirmRewarded();
+        }}
+        onCancel={() => setRewardedIntent(null)}
+      />
+
+      <SettingsModal
+        visible={showSettingsModal}
+        settings={state.settings}
+        isPrivacyOptionsRequired={bootstrap.consent.isPrivacyOptionsRequired}
+        statusNotice={settingsNotice}
+        palette={palette}
+        t={t}
+        onUpdateSettings={handleUpdateSettings}
+        onExportBackup={() => {
+          void handleExportBackup();
+        }}
+        onRestoreBackup={handleRestoreBackup}
+        onOpenPrivacy={() => {
+          void handleOpenPrivacy();
+        }}
+        onClearAllData={() => {
+          void handleClearAllData();
+        }}
+        onClose={() => setShowSettingsModal(false)}
+      />
+    </SafeAreaView>
+  );
+}
+
+export default function App() {
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.root}>
-        <StatusBar style="light" />
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.title}>{t("app.title")}</Text>
-            <Text style={styles.subtitle}>{t("app.tagline")}</Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setSettingsOpen(true)}
-            style={styles.headerButton}
-          >
-            <Text style={styles.headerButtonText}>{t("home.settingsButton")}</Text>
-          </Pressable>
-        </View>
-
-        {/* Replace this starter workspace per product. Keep each app's IA and UI distinct. */}
-        <View style={styles.main}>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{t("common.offlineBadge")}</Text>
-          </View>
-
-          <Text style={styles.metricText}>
-            {t("home.completedCount", { count: taskState.completedCount })}
-          </Text>
-
-          {taskState.bonusUnlocked ? (
-            <Text style={styles.unlockedText}>{t("home.bonusUnlocked")}</Text>
-          ) : null}
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void handlePrimaryAction()}
-            style={styles.primaryButton}
-          >
-            <Text style={styles.primaryButtonText}>{t("home.primaryAction")}</Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void handleRewardedUnlock()}
-            style={styles.secondaryButton}
-          >
-            <Text style={styles.secondaryButtonText}>{t("home.rewardedAction")}</Text>
-          </Pressable>
-        </View>
-
-        <AnchoredBanner canRequestAds={foundation.consent.canRequestAds} />
-
-        <Modal
-          visible={settingsOpen}
-          animationType="slide"
-          transparent
-          onRequestClose={() => setSettingsOpen(false)}
-        >
-          <View style={styles.modalBackdrop}>
-            <View style={styles.modalCard}>
-              <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>{t("settings.title")}</Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setSettingsOpen(false)}
-                  style={styles.closeButton}
-                >
-                  <Text style={styles.closeButtonText}>{t("settings.close")}</Text>
-                </Pressable>
-              </View>
-
-              {foundation.consent.isPrivacyOptionsRequired ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => void foundation.openPrivacyOptions()}
-                  style={styles.menuButton}
-                >
-                  <Text style={styles.menuButtonText}>{t("settings.privacyOptions")}</Text>
-                </Pressable>
-              ) : null}
-
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void foundation.exportLocalBackup()}
-                style={styles.menuButton}
-              >
-                <Text style={styles.menuButtonText}>{t("settings.exportBackup")}</Text>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void Linking.openURL(privacyPolicyUrl)}
-                style={styles.menuButton}
-              >
-                <Text style={styles.menuButtonText}>{t("settings.privacyPolicy")}</Text>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                onPress={handleDeleteAll}
-                style={[styles.menuButton, styles.dangerButton]}
-              >
-                <Text style={styles.dangerButtonText}>{t("settings.deleteAll")}</Text>
-              </Pressable>
-
-              <Text style={styles.supportText}>{t("settings.support")}</Text>
-            </View>
-          </View>
-        </Modal>
-      </SafeAreaView>
+      <StargapAppShell />
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#0F172A" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 16,
-  },
-  title: { fontSize: 22, fontWeight: "700", color: "#F8FAFC" },
-  subtitle: { fontSize: 13, color: "#94A3B8", marginTop: 2 },
-  headerButton: {
-    minHeight: 48,
-    minWidth: 48,
-    paddingHorizontal: 14,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 12,
-    backgroundColor: "#1E293B",
-  },
-  headerButtonText: { color: "#E2E8F0", fontSize: 14, fontWeight: "600" },
-  main: { flex: 1, paddingHorizontal: 20, justifyContent: "center", gap: 16 },
-  badge: {
-    alignSelf: "flex-start",
-    backgroundColor: "#1E293B",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-  badgeText: { color: "#38BDF8", fontSize: 12, fontWeight: "600" },
-  metricText: { color: "#F8FAFC", fontSize: 28, fontWeight: "700" },
-  unlockedText: { color: "#4ADE80", fontSize: 14, fontWeight: "600" },
-  primaryButton: {
-    minHeight: 52,
-    borderRadius: 14,
-    backgroundColor: "#2563EB",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 20,
-  },
-  primaryButtonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
-  secondaryButton: {
-    minHeight: 52,
-    borderRadius: 14,
-    backgroundColor: "#1E293B",
-    borderWidth: 1,
-    borderColor: "#334155",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 20,
-  },
-  secondaryButtonText: { color: "#E2E8F0", fontSize: 15, fontWeight: "600" },
-  modalBackdrop: {
+  safeRoot: {
     flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "rgba(2, 6, 23, 0.7)",
   },
-  modalCard: {
-    backgroundColor: "#1E293B",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    gap: 12,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+  loadingWrap: {
+    flex: 1,
     alignItems: "center",
-    marginBottom: 4,
-  },
-  modalTitle: { color: "#F8FAFC", fontSize: 18, fontWeight: "700" },
-  closeButton: { minHeight: 48, minWidth: 48, justifyContent: "center", alignItems: "center" },
-  closeButtonText: { color: "#94A3B8", fontSize: 14, fontWeight: "600" },
-  menuButton: {
-    minHeight: 48,
-    borderRadius: 12,
-    backgroundColor: "#0F172A",
     justifyContent: "center",
-    paddingHorizontal: 16,
   },
-  menuButtonText: { color: "#F8FAFC", fontSize: 15, fontWeight: "500" },
-  dangerButton: { borderWidth: 1, borderColor: "#EF4444" },
-  dangerButtonText: { color: "#FCA5A5", fontSize: 15, fontWeight: "600" },
-  supportText: { color: "#94A3B8", fontSize: 12, textAlign: "center", marginTop: 4 },
+  mainArea: {
+    flex: 1,
+  },
+  tabBar: {
+    flexDirection: "row",
+    borderTopWidth: 1,
+    paddingTop: 6,
+    paddingBottom: 6,
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+  },
+  tabIcon: {
+    fontSize: 16,
+    fontWeight: "800",
+  },
+  tabLabel: {
+    fontSize: 11,
+  },
 });
-
-export default App;

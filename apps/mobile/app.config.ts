@@ -1,15 +1,15 @@
 import type { ExpoConfig } from "expo/config";
 import { createSeoriExpoPlugins } from "@seorilabs/expo-release-plugin";
 
-const APP_NAME = process.env.EXPO_PUBLIC_APP_NAME || "AdApp Starter";
-const APP_SLUG = process.env.EXPO_PUBLIC_APP_SLUG || "ad-app-starter";
-const ANDROID_PACKAGE = process.env.EXPO_PUBLIC_ANDROID_PACKAGE || "com.seorilabs.adappstarter";
-const IOS_BUNDLE_ID = process.env.EXPO_PUBLIC_IOS_BUNDLE_ID || "com.seorilabs.adappstarter";
+const APP_NAME = process.env.EXPO_PUBLIC_APP_NAME || "Stargap";
+const APP_SLUG = process.env.EXPO_PUBLIC_APP_SLUG || "stargap";
+const ANDROID_PACKAGE = process.env.EXPO_PUBLIC_ANDROID_PACKAGE || "com.seorilabs.stargap";
+const IOS_BUNDLE_ID = process.env.EXPO_PUBLIC_IOS_BUNDLE_ID || "com.seorilabs.stargap";
 
 const config: ExpoConfig = {
   name: APP_NAME,
   slug: APP_SLUG,
-  version: "0.1.0",
+  version: "1.0.0",
   orientation: "portrait",
   userInterfaceStyle: "automatic",
   icon: "./assets/icon.png",
@@ -17,7 +17,7 @@ const config: ExpoConfig = {
     package: ANDROID_PACKAGE,
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
-      backgroundColor: "#0F172A",
+      backgroundColor: "#0E1526",
     },
     blockedPermissions: [
       "android.permission.RECORD_AUDIO",
@@ -34,8 +34,11 @@ const config: ExpoConfig = {
         "This identifier will be used to deliver more relevant ads and keep the app free.",
     },
   },
+  web: {
+    bundler: "metro",
+  },
   plugins: createSeoriExpoPlugins({
-    splashBackgroundColor: "#0F172A",
+    splashBackgroundColor: "#0E1526",
     splashImage: "./assets/splash-icon.png",
     adMobAndroidAppId: process.env.EXPO_PUBLIC_ADMOB_ANDROID_APP_ID,
     adMobIosAppId: process.env.EXPO_PUBLIC_ADMOB_IOS_APP_ID,

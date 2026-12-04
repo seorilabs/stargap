@@ -1,0 +1,49 @@
+{
+  "packageName": "com.seorilabs.stargap",
+  "defaultLanguage": "en-US",
+  "appType": "game",
+  "freeOrPaid": "free",
+  "contactEmail": "cs@seorilabs.com",
+  "contactWebsite": "https://www.seorilabs.com",
+  "privacyPolicyUrl": "https://www.seorilabs.com/privacy/",
+  "storeListing": {
+    "en-US": {
+      "title": "Stargap: Star Battle Puzzle",
+      "shortDescription": "Offline daily Star Battle & Two Not Touch logic puzzles with smart logic hints.",
+      "fullDescription": "Stargap brings pure-deduction Star Battle logic puzzles (also known as Two Not Touch and Queens) completely offline — with zero accounts, zero subscriptions, and zero guessing.\n\nSIMPLE RULES, DEEP DEDUCTION\n- Place exactly 1 or 2 stars in every row, every column, and every bold ink region\n- No two stars can ever touch — horizontally, vertically, or diagonally\n- Every single board is mathematically verified to have one unique solution\n\nDAILY PUZZLES & UNLIMITED PRACTICE\n- Worldwide Daily Puzzle with a weekly difficulty ramp from quick 6x6 1-star grids on Monday to classic 10x10 2-star grids on Sunday\n- Unlimited offline Practice across Easy (6x6 1-star), Medium (8x8 1-star), Hard (8x8 2-star), and Expert (10x10 2-star)\n- Monthly Daily Archive with the past 7 days always free and permanent rewarded unlocks for older dates\n\nBUILT FOR SMOOTH MOBILE PLAY\n- Drag across cells to mark X quickly without cramped mis-taps\n- Smart Auto-X marks 8 neighboring cells and completed lines automatically while preserving your manual crosses\n- Real-time conflict flags with high-contrast colorblind-safe ink region borders\n- Unlimited Undo, Light Paper and Observatory Dark themes, and 15 languages\n\nEDUCATIONAL LOGIC HINTS\n- Instead of spoiling a random answer, Stargap explains the next logical deduction step and highlights the exact row, column, or region involved\n- Daily free hint plus optional rewarded hints — never any ads during solving\n\n100% OFFLINE & PRIVATE\n- On-device SQLite storage with JSON backup export, restore, and one-tap data reset"
+    },
+    "ko-KR": {
+      "title": "스타갭: 별자리 논리 퍼즐",
+      "shortDescription": "계정·구독 없는 완전 오프라인 데일리 Star Battle·Two Not Touch 논리 퍼즐.",
+      "fullDescription": "스타갭(Stargap)은 회원가입, 클라우드 구독, 찍기 없이 100% 오프라인으로 즐기는 정통 Star Battle(투 낫 터치 · 퀸즈) 논리 퍼즐입니다.\n\n단순한 규칙, 깊은 추론\n- 모든 가로줄, 세로줄, 굵은 잉크 테두리 영역마다 정확히 1개 또는 2개의 별을 배치하세요\n- 별끼리는 상하좌우는 물론 대각선으로도 서로 닿을 수 없습니다\n- 모든 보드는 유일 해가 수학적으로 검증되어 추측 없이 논리만으로 풀립니다\n\n매일의 데일리 퍼즐과 무제한 연습\n- 월요일 6×6(1★) 입문부터 일요일 10×10(2★) 챔피언십 격자까지 요일별 난이도가 올라가는 전 세계 공통 데일리 퍼즐\n- 쉬움(6×6 1★), 보통(8×8 1★), 어려움(8×8 2★), 전문가(10×10 2★) 4단계 무제한 오프라인 연습\n- 월간 데일리 달력 아카이브(최근 7일 무료, 이전 날짜 보상형 영구 해금)와 연속 스트릭 추적\n\n모바일에 최적화된 정밀 조작\n- 칸 위를 드래그해 여러 칸에 빠르게 × 표시\n- 수동 메모를 보존하면서 인접 8칸과 완료된 줄을 자동 소거하는 스마트 Auto-×\n- 색맹 안전 10색 팔레트와 2.5px 굵은 잉크 영역 경계, 실시간 규칙 위반 표시\n- 무한 되돌리기, 종이 라이트·천문대 다크 테마, 15개 언어 지원\n\n이유를 알려주는 단계별 논리 힌트\n- 단순 정답 공개가 아니라 현재 보드에서 적용 가능한 추론 근거와 관련 영역을 함께 강조 안내\n- 풀이 도중 전면 광고 없이 쾌적한 집중 환경 유지\n\n100% 오프라인 및 로컬 백업\n- 기기 내 SQLite 저장, JSON 로컬 백업 내보내기·복원 및 원탭 데이터 초기화 제공"
+    },
+    "ja-JP": {
+      "title": "Stargap: スターバトル論理パズル",
+      "shortDescription": "完全オフラインの毎日スターバトル・Two Not Touch論理パズル。段階的な論理ヒント付き。",
+      "fullDescription": "Stargapは、アカウント登録・サブスクリプション不要で完全オフラインのまま楽しめる本格スターバトル（Two Not Touch／クイーンズ）論理パズルです。\n\nシンプルな3ルール、奥深い推論\n- すべての行・列・太枠エリアに星をちょうど1個または2個ずつ配置\n- 星同士は上下左右だけでなく斜めにも隣り合えません\n- すべての盤面が唯一解であることを数学的に検証済み\n\nデイリーパズル＆無制限練習\n- 月曜の6×6(1★)から日曜の10×10(2★)まで曜日ごとに難度が上がる世界共通デイリー問題\n- 初級(6×6 1★)・中級(8×8 1★)・上級(8×8 2★)・達人(10×10 2★)の無制限オフライン練習\n- 過去7日間無料の月間カレンダーアーカイブと連続記録（ストリーク）管理\n\n快適な操作性と段階的論理ヒント\n- なぞって素早く×を付けられるドラッグ操作と、手動メモを守るスマート自動×\n- 答えを教えるだけでなく「なぜそこが確定するか」を解説する教育型論理ヒント\n- プレイ中の割り込み広告なし、ペーパーライト／天文台ダークテーマ、15言語対応\n- 端末内SQLite保存とJSONバックアップ書き出し・復元に対応"
+    },
+    "de-DE": {
+      "title": "Stargap: Star Battle Logik",
+      "shortDescription": "Offline Star Battle & Two Not Touch Tagesrätsel mit schrittweisen Logik-Tipps.",
+      "fullDescription": "Stargap bringt reine Star-Battle-Logikrätsel (auch bekannt als Two Not Touch und Queens) komplett offline aufs Smartphone — ohne Konto, ohne Abo und ohne Raten.\n\nEINFACHE REGELN, TIEFE LOGIK\n- Platziere genau 1 oder 2 Sterne in jeder Zeile, Spalte und fett umrandeten Region\n- Zwei Sterne dürfen sich weder seitlich noch diagonal berühren\n- Jedes Brett ist mathematisch auf eine eindeutige Lösung geprüft\n\nTAGESRÄTSEL & ENDLOS ÜBEN\n- Weltweites Tagesrätsel mit steigender Schwierigkeit von Montag (6×6 1★) bis Sonntag (10×10 2★)\n- Endloses Offline-Üben in Leicht (6×6 1★), Mittel (8×8 1★), Schwer (8×8 2★) und Experte (10×10 2★)\n- Monatsarchiv mit 7 Tagen kostenlos und dauerhafter Freischaltung älterer Tage\n\nKOMFORT & SCHRITTWEISE LOGIK-TIPPS\n- Über Felder ziehen, um schnell × zu markieren, plus smartes Auto-× ohne Überschreiben eigener Notizen\n- Farbschwäche-sichere Pastellflächen mit klaren dicken Tinte-Gebietsgrenzen\n- Erklärende Logik-Tipps statt bloßem Lösungsspoiler — keine Werbung mitten im Rätsel\n- 100 % offline mit lokalem JSON-Backup und 15 Sprachen"
+    }
+  },
+  "assets": {
+    "playIcon": "play-store/assets/icon-512.png",
+    "featureGraphic": "play-store/assets/feature-graphic.png",
+    "phoneScreenshots": [
+      "play-store/assets/screenshots/01-today-board.png",
+      "play-store/assets/screenshots/02-logic-hint.png",
+      "play-store/assets/screenshots/03-practice-modes.png",
+      "play-store/assets/screenshots/04-archive-stats.png"
+    ]
+  },
+  "contentDeclarations": {
+    "dataSafety": "pending-play-console",
+    "dataSafetyCsv": "play-store/policy/data-safety.csv",
+    "contentRating": "pending-play-console",
+    "targetAudience": "general-audience-not-children",
+    "ads": "yes",
+    "koreaDistribution": "yes"
+  }
+}
