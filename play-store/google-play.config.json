@@ -45,9 +45,9 @@
     ]
   },
   "contentDeclarations": {
-    "dataSafety": "pending-play-console",
+    "dataSafety": "completed-in-play-console: 2026-12-04",
     "dataSafetyCsv": "play-store/policy/data-safety.csv",
-    "contentRating": "pending-play-console",
+    "contentRating": "completed-in-play-console: 2026-12-04",
     "targetAudience": "general-audience-not-children",
     "ads": "yes",
     "koreaDistribution": "yes"

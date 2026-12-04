@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "app": {
+    "name": "stargap",
+    "repo": "seorilabs/stargap",
+    "sourceRevision": "a6e59c3c17592fff105101212779f338db98010a"
+  },
+  "release": {
+    "version": "1.0.0",
+    "tag": "v1.0.0",
+    "objective": "public_live",
+    "countries": [
+      "177 selected countries/regions + Rest of the world (178 total in Play Console)"
+    ],
+    "rolloutMode": "full"
+  },
+  "deploymentApproval": {
+    "status": "approved",
+    "markets": [
+      "google_play"
+    ],
+    "objective": "public_live",
+    "approvedAt": "2026-12-03T23:36:54+09:00",
+    "evidence": [
+      "docs/design/stargap-v1/test-plan.json",
+      "docs/design/stargap-v1/design.md",
+      "User explicit approval on 2026-12-03T23:36:54+09:00 for com.seorilabs.stargap Google Play public launch (Seori Apps 5547060480954653351) and explicit Android device-use approval on 2026-12-04T16:15:39+09:00 for scoped foundation:true device QA."
+    ]
+  },
+  "commonGates": {
+    "candidate": {
+      "status": "pass",
+      "evidence": [
+        "Annotated tag v1.0.0 bound to commit a6e59c3c17592fff105101212779f338db98010a (version-name: 1.0.0, android-version-code: 1, Release Tag run 47249221647).",
+        "GitHub Release https://github.com/seorilabs/stargap/releases/tag/v1.0.0 with release-notes.json (5 locales) and verified before-build, before-deploy, and before-release development evidence assets.",
+        "Package com.seorilabs.stargap, free AdMob-supported pricing, Puzzle game category, 178 countries/regions, full rollout (managed publishing disabled) confirmed in repo config and Play Console."
+      ],
+      "checkedAt": "2026-12-04T07:47:30Z",
+      "blocker": null
+    },
+    "quality": {
+      "status": "pass",
+      "evidence": [
+        "PR #1 https://github.com/seorilabs/stargap/pull/1 Static Checks passed (pnpm run check, pnpm run check:release, Vitest 9/9 incl. 364/364 daily seeds 4-connectivity and unique-solution verification, 15 locales x 149 keys) on a6e59c3c17592fff105101212779f338db98010a.",
+        "3-round independent UI/UX review passed (Round 3 PASS with 0 blocking/major issues, 0 console/page errors, 0 overflow; 39 raw files SHA-256 archived at smb://nas1dual/Data/Backup/agent-artifacts/stargap/2026-12-04/pre-pr1/ui-review).",
+        "Independent Dev E2E passed 7/7 features with 0 console/page/network errors on exact SHA a6e59c3c17592fff105101212779f338db98010a (2026-12-04T02:01:05Z..02:06:33Z).",
+        "Central verifier verify-development-evidence.mjs passed L3 for before-build, before-deploy, and before-release."
+      ],
+      "checkedAt": "2026-12-04T07:47:30Z",
+      "blocker": null
+    },
+    "production_dependencies": {
+      "status": "pass",
+      "evidence": [
+        "Offline-first OPS=0 architecture (expo-sqlite local storage, 364 embedded verified daily seeds + offline practice generator, zero backend server/API dependencies).",
+        "Privacy Policy live at https://www.seorilabs.com/privacy/ and Support contact cs@seorilabs.com verified.",
+        "Configured production AdMob Android app and 4 production ad units (Banner/Interstitial/Rewarded/App Open) injected via GitHub repository variables and verified inside the Play-delivered release bundle; Stargap Android GDPR UMP consent message published; https://www.seorilabs.com/app-ads.txt published for the active AdMob publisher (AdMob store link pending Play public listing)."
+      ],
+      "checkedAt": "2026-12-04T07:47:30Z",
+      "blocker": null
+    },
+    "observability": {
+      "status": "pass",
+      "evidence": [
+        "Zero-Firebase 90-day pilot policy per docs/design/stargap-v1/design.md: version/build-level crash, ANR, and install telemetry tracked via Google Play Console Android Vitals; ad fill/impressions/eCPM tracked per ad unit in AdMob Console."
+      ],
+      "checkedAt": "2026-12-04T07:47:30Z",
+      "blocker": null
+    }
+  },
+  "markets": {
+    "google_play": {
+      "objective": "public_live",
+      "state": "submission",
+      "identity": {
+        "applicationId": "com.seorilabs.stargap",
+        "version": "1.0.0",
+        "build": "1"
+      },
+      "gates": {
+        "candidate": {
+          "status": "pass",
+          "evidence": [
+            "Tag v1.0.0 -> commit a6e59c3c17592fff105101212779f338db98010a, package com.seorilabs.stargap, versionName 1.0.0, versionCode 1, compileSdk 37 / targetSdk 36 / minSdk 24.",
+            "Dedicated upload keystore enrolled in Play App Signing (upload cert SHA-256 D4:71:C2:FF:A4:C5:4C:97:41:9A:1D:17:80:97:9C:58:33:AD:60:60:BC:0A:ED:21:C3:0F:FF:AF:73:D9:ED:9A; Play delivery cert SHA-256 f152d7e2d954f53ed137f9bc18b11637e1c57b7396cb33969b39584ee00cabeb)."
+          ],
+          "checkedAt": "2026-12-04T07:47:30Z",
+          "blocker": null
+        },
+        "artifact": {
+          "status": "pass",
+          "evidence": [
+            "Signed release AAB built from exact tag v1.0.0 in Deploy Google Play run https://github.com/seorilabs/stargap/actions/runs/47249853269.",
+            "Play API bundles().list() readback for versionCode 1: sha1=b613a1490db9dd63e95606f265ba55a2355cce38, sha256=c49ddaa4d390d54382c80bdb0fec7dc8cd7daf33bf83fd6f095fefc3a816e2a6.",
+            "Play-delivered base.apk audit confirmed production Android AdMob App ID in AndroidManifest.xml, all 4 production AdMob ad unit IDs in assets/index.android.bundle, and R8-kept WorkDatabase_Impl and consent_sdk classes."
+          ],
+          "checkedAt": "2026-12-04T07:47:30Z",
+          "blocker": null
+        },
+        "upload": {
+          "status": "pass",
+          "evidence": [
+            "Deploy Google Play run https://github.com/seorilabs/stargap/actions/runs/47249853269 uploaded versionCode 1 to internal track via WIF.",
+            "Live Android Publisher API tracks().list() readback confirmed internal track release name=1.0.0, versionCodes=['1'], status=completed with 5 localized release notes (en-US, ko-KR, ja-JP, zh-CN, de-DE)."
+          ],
+          "checkedAt": "2026-12-04T07:47:30Z",
+          "blocker": null
+        },
+        "processing": {
+          "status": "pass",
+          "evidence": [
+            "Play Console production release review confirmed versionCode 1 (1.0.0, 12.2 MB install size, minSdk 24, targetSdk 36) processed with '출시 준비됨' and 0 blocking artifact errors.",
+            "Google Play Store internal testing (opt-in 4701362825354555175) delivered Play-signed APKs cleanly to SM-N960N."
+          ],
+          "checkedAt": "2026-12-04T07:47:30Z",
+          "blocker": null
+        },
+        "qa": {
+          "status": "pass",
+          "evidence": [
+            "Independent Dev E2E passed 7/7 features on exact SHA a6e59c3c17592fff105101212779f338db98010a (2026-12-04T02:01:05Z..02:06:33Z).",
+            "Approved scoped Independent Android Device QA on SM-N960N (Android 10 / SDK 29) installed strictly via Google Play Store (com.android.vending) passed D1 native-splash-and-launch (#0E1526 splash -> Korean onboarding & board, 0 fatal/ANR/ReactNativeJS errors), D2 ads-and-ump-consent (all 5 production AdMob IDs in Play APK, UMP IABTCF_CmpSdkID=300 & AdMob dynamite init, 0 banner overlap across Light/Dark/Archive, 0 back-to-back App Open ads after native share sheet return, 0 ad clicks), and D3 settings-backup-restore (SQLite force-stop persistence of Observatory Dark theme & board progress, native ChooserActivity JSON backup export, 2-step Clear All Local Data to 0d/0/- empty state) during 2026-12-04T07:18:29Z..07:29:22Z.",
+            "Raw device QA evidence archived and SHA-256 verified (35/35 OK) at smb://nas1dual/Data/Backup/agent-artifacts/stargap/2026-12-04/a6e59c3c/device-qa-v1.0.0."
+          ],
+          "checkedAt": "2026-12-04T07:47:30Z",
+          "blocker": null
+        },
+        "metadata": {
+          "status": "pass",
+          "evidence": [
+            "4 localized store listings (en-US, ko-KR, ja-JP, de-DE), 512x512 icon, 1024x500 feature graphic, 4 phone screenshots, 2 7-inch tablet screenshots, and 2 10-inch tablet screenshots validated (validate.py 10/10 OK) and applied/readback-verified via Play API (editId 05298539631106025972).",
+            "Store category Puzzle (Game), support email cs@seorilabs.com, website https://www.seorilabs.com, privacy policy https://www.seorilabs.com/privacy/, and 5-locale release notes attached to v1.0.0."
+          ],
+          "checkedAt": "2026-12-04T07:47:30Z",
+          "blocker": null
+        },
+        "policy": {
+          "status": "pass",
+          "evidence": [
+            "All Play Console App Content declarations completed and verified (Data Safety CSV editId 07731267710396118509, IARC Game rating All Ages, target audience 18+, ads yes, app access unrestricted, financial/health/government none, trader status applied, Advertising ID yes with exact 3 purposes: Analytics, Advertising/Marketing, Fraud prevention/security/compliance).",
+            "Dashboard 12/12 app setup tasks complete; 178 countries/regions enabled on production track; legacy personal account (5547060480954653351) exempt from 12-tester 14-day closed testing requirement."
+          ],
+          "checkedAt": "2026-12-04T07:47:30Z",
+          "blocker": null
+        },
+        "submission": {
+          "status": "pass",
+          "evidence": [
+            "Promote Google Play run https://github.com/seorilabs/stargap/actions/runs/47290715828 promoted exact versionCode 1 (v1.0.0) from internal to production draft after passing L3 before-release verification.",
+            "Play Console Publishing Overview and Submission Activity readback confirmed Submission ID 1 (submitted 2026-12-04 16:46 KST / 07:46 UTC, changes: Production v1.0.0 full rollout, 178 countries/regions, 4-locale store listing, App Content, Store Settings Puzzle game, managed publishing disabled, status: In review / 검토 중).",
+            "AdMob App Settings confirmed approval status '검토 필요' pending Google Play public store listing link after review approval."
+          ],
+          "checkedAt": "2026-12-04T07:47:30Z",
+          "blocker": null
+        },
+        "approval": {
+          "status": "pending",
+          "evidence": [],
+          "checkedAt": null,
+          "blocker": null
+        },
+        "release": {
+          "status": "pending",
+          "evidence": [],
+          "checkedAt": null,
+          "blocker": null
+        },
+        "live_smoke": {
+          "status": "pending",
+          "evidence": [],
+          "checkedAt": null,
+          "blocker": null
+        }
+      }
+    }
+  }
+}
