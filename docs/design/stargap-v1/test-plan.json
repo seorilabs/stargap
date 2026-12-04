@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "level": "L3",
+  "baseline": null,
+  "changedFeatures": [
+    "daily-star-battle-board",
+    "practice-generator-modes",
+    "step-by-step-logic-hints",
+    "daily-archive-and-streaks",
+    "settings-backup-restore",
+    "ads-and-ump-consent",
+    "native-splash-and-launch"
+  ],
+  "environments": ["dev"],
+  "redesign": true,
+  "foundationRerun": false,
+  "floorOverrides": [],
+  "release": {
+    "markets": ["google-play"],
+    "until": "public"
+  }
+}

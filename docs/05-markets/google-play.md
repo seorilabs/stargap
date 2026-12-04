@@ -1,9 +1,10 @@
-# Google Play 출시 원장
+# Google Play 배포 운영 기준 — Stargap
 
-- 소유 개발자 계정: `Seolee Apps` (`wellknowngeek@gmail.com`, ID `5547060480954653351`)
-- 패키지명: `확정 필요`
-- 수익화: 무료 배포, Play Billing 없음, AdMob 광고 있음(`ads: true`)
-- 개인정보처리방침 URL: `https://www.seorilabs.com/privacy/` (앱 전용 정책이 필요하면 `/apps/<slug>/privacy/` 배포 후 HTTP 200 확인)
-- 연락처 이메일: `cs@seorilabs.com`
-- 데이터 안전(Data Safety): 계정 수집 없음, 온디바이스 로컬 저장 + 전체 삭제 경로 제공, Google Mobile Ads SDK의 기기·광고 ID·진단 정보 수집/공유 신고
-- 자동 업로드: `.github/workflows/deploy-google-play.yml` (`ubuntu-latest` + WIF keyless + `scripts/prepare-native.mjs`)
+- **패키지명**: `com.seorilabs.stargap`
+- **유형 / 카테고리**: 무료 게임 · 퍼즐 (`Puzzle`), Play Billing 없음, 광고 포함(`예`)
+- **기본 언어 및 현지화**: `en-US` 기본 + `ko-KR`, `ja-JP`, `de-DE` 스토어 등록정보, 앱 UI 15개 언어
+- **서명**: 앱 전용 업로드 키스토어 + Google Play 앱 서명 (`compileSdk 37`, `targetSdk 36`, `minSdk 29`)
+- **배포 파이프라인**: `Initialize Release Version Ledger` → `Release Tag` → `Deploy Google Play (internal)` → 승인 범위 실기기 검수 → `Promote Google Play (production)`
+- **개인정보처리방침**: `https://www.seorilabs.com/privacy/`
+- **지원 연락처**: `cs@seorilabs.com` / `https://www.seorilabs.com`
+- **정책 선언**: Data Safety (`play-store/policy/data-safety.csv`), IARC 콘텐츠 등급, 대상 연령(일반 13+ 비아동), 광고 포함, 판매자 상태 완료 후 제출

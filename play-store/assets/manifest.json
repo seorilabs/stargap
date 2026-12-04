@@ -1,0 +1,101 @@
+{
+  "out_dir": "play-store/assets",
+  "background": "#0E1526",
+  "items": [
+    {
+      "id": "icon",
+      "kind": "icon",
+      "path": "icon-512.png",
+      "width": 512,
+      "height": 512,
+      "background": "#0E1526",
+      "source": "apps/mobile/assets/icon.png"
+    },
+    {
+      "id": "feature-graphic",
+      "kind": "feature-graphic",
+      "path": "feature-graphic.png",
+      "width": 1024,
+      "height": 500,
+      "background": "#0E1526"
+    },
+    {
+      "id": "phone-01",
+      "kind": "phone-screenshot",
+      "path": "screenshots/01-today-board.png",
+      "width": 1080,
+      "height": 1920,
+      "background": "#FBF7EE"
+    },
+    {
+      "id": "phone-02",
+      "kind": "phone-screenshot",
+      "path": "screenshots/02-logic-hint.png",
+      "width": 1080,
+      "height": 1920,
+      "background": "#FBF7EE"
+    },
+    {
+      "id": "phone-03",
+      "kind": "phone-screenshot",
+      "path": "screenshots/03-practice-modes.png",
+      "width": 1080,
+      "height": 1920,
+      "background": "#FBF7EE"
+    },
+    {
+      "id": "phone-04",
+      "kind": "phone-screenshot",
+      "path": "screenshots/04-archive-stats.png",
+      "width": 1080,
+      "height": 1920,
+      "background": "#0E1526"
+    },
+    {
+      "id": "tablet7-01",
+      "kind": "tablet7-screenshot",
+      "path": "tablet-7/01-today-board.png",
+      "width": 1080,
+      "height": 1920,
+      "background": "#FBF7EE"
+    },
+    {
+      "id": "tablet7-02",
+      "kind": "tablet7-screenshot",
+      "path": "tablet-7/02-archive-stats.png",
+      "width": 1080,
+      "height": 1920,
+      "background": "#0E1526"
+    },
+    {
+      "id": "tablet10-01",
+      "kind": "tablet10-screenshot",
+      "path": "tablet-10/01-today-board.png",
+      "width": 1440,
+      "height": 2560,
+      "background": "#FBF7EE"
+    },
+    {
+      "id": "tablet10-02",
+      "kind": "tablet10-screenshot",
+      "path": "tablet-10/02-archive-stats.png",
+      "width": 1440,
+      "height": 2560,
+      "background": "#0E1526"
+    }
+  ],
+  "rules": [
+    {
+      "kind": "phone-screenshot",
+      "min": 4
+    },
+    {
+      "kind": "tablet7-screenshot",
+      "min": 2
+    },
+    {
+      "kind": "tablet10-screenshot",
+      "min": 2
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "features": [
+    {
+      "id": "daily-star-battle-board",
+      "core": true,
+      "paths": [
+        "packages/product-core/src/solver.ts",
+        "packages/product-core/src/board.ts",
+        "packages/product-core/src/dailyBank.ts",
+        "apps/mobile/src/components/PuzzleBoard.tsx",
+        "apps/mobile/src/screens/PlayWorkspace.tsx"
+      ]
+    },
+    {
+      "id": "practice-generator-modes",
+      "core": true,
+      "paths": [
+        "packages/product-core/src/generator.ts",
+        "apps/mobile/src/screens/PracticeScreen.tsx"
+      ]
+    },
+    {
+      "id": "step-by-step-logic-hints",
+      "core": true,
+      "paths": [
+        "packages/product-core/src/hints.ts",
+        "apps/mobile/src/components/HintBanner.tsx",
+        "apps/mobile/src/components/RewardedPromptModal.tsx"
+      ]
+    },
+    {
+      "id": "daily-archive-and-streaks",
+      "core": true,
+      "paths": [
+        "packages/product-core/src/state.ts",
+        "apps/mobile/src/screens/ArchiveScreen.tsx",
+        "apps/mobile/src/components/VictoryModal.tsx"
+      ]
+    },
+    {
+      "id": "settings-backup-restore",
+      "core": false,
+      "foundation": true,
+      "paths": [
+        "packages/product-core/src/state.ts",
+        "apps/mobile/src/components/SettingsModal.tsx",
+        "apps/mobile/src/platform/runtime.tsx"
+      ]
+    },
+    {
+      "id": "ads-and-ump-consent",
+      "core": false,
+      "foundation": true,
+      "paths": [
+        "apps/mobile/src/platform/runtime.tsx",
+        "apps/mobile/app.config.ts"
+      ]
+    },
+    {
+      "id": "native-splash-and-launch",
+      "core": false,
+      "foundation": true,
+      "paths": [
+        "apps/mobile/app.config.ts",
+        "apps/mobile/assets/**"
+      ]
+    }
+  ]
+}
